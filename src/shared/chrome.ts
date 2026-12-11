@@ -122,11 +122,24 @@ export function createChrome({ root, model, onCommand, onWorkspace }: ChromeRequ
     branch.querySelector<HTMLElement>('.gc-submenu')!.hidden=true; trigger.setAttribute('aria-expanded','false');branch=undefined;if(focus)trigger.focus();
   };
   const choices = (popup: HTMLElement) => [...popup.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')].filter(button => !button.closest('.gc-submenu') || button.closest('.gc-submenu') === popup);
+  const positionMenu = () => {
+    const popup = menuNodes[activeMenu]?.popup;
+    if (!popup) return;
+    const {clientWidth, clientHeight} = document.documentElement;
+    popup.style.left = '0px';
+    const bounds = popup.getBoundingClientRect();
+    popup.style.left = `${Math.min(0, clientWidth - bounds.right - 4)}px`;
+    if (branch) {
+      const trigger = branch.querySelector('button')!.getBoundingClientRect();
+      const submenu = branch.querySelector<HTMLElement>('.gc-submenu')!;
+      const size = submenu.getBoundingClientRect();
+      submenu.style.left = `${Math.max(2, trigger.right + size.width > clientWidth ? trigger.left - size.width : trigger.right)}px`;
+      submenu.style.top = `${Math.max(2, Math.min(trigger.top, clientHeight - size.height - 2))}px`;
+    }
+  };
   const openBranch = (trigger: HTMLButtonElement, focus = false) => {
     if(trigger.disabled)return; closeBranch();branch=trigger.parentElement!;const popup=branch.querySelector<HTMLElement>('.gc-submenu')!;
-    popup.hidden=false;trigger.setAttribute('aria-expanded','true');const rect=trigger.getBoundingClientRect(),size=popup.getBoundingClientRect();
-    popup.style.left=`${Math.max(2,rect.right+size.width>document.documentElement.clientWidth?rect.left-size.width:rect.right)}px`;
-    popup.style.top=`${Math.max(2,Math.min(rect.top,document.documentElement.clientHeight-size.height-2))}px`;
+    popup.hidden=false;trigger.setAttribute('aria-expanded','true');positionMenu();
     if(focus)choices(popup)[0]?.focus();
   };
   const closeMenu = (focus = false) => {
@@ -139,10 +152,7 @@ export function createChrome({ root, model, onCommand, onWorkspace }: ChromeRequ
   const openMenu = (index: number, focus = false, last = false) => {
     closeMenu(); const item = menuNodes[index]; if (!item) return;
     activeMenu = index; item.popup.hidden = false; item.button.setAttribute('aria-expanded', 'true');
-    // Keep rightmost menus reachable on phones, including after a viewport resize.
-    item.popup.style.left = '0px';
-    const bounds = item.popup.getBoundingClientRect();
-    item.popup.style.left = `${Math.min(0, document.documentElement.clientWidth - bounds.right - 4)}px`;
+    positionMenu();
     const items = choices(item.popup);
     if (focus) (last ? items.at(-1) : items[0])?.focus();
   };
@@ -278,12 +288,14 @@ export function createChrome({ root, model, onCommand, onWorkspace }: ChromeRequ
   frame.addEventListener('pointerout', resetHint); frame.addEventListener('focusout', resetHint);
   document.addEventListener('pointerdown', outside);
   document.addEventListener('focusin', outside);
+  document.defaultView?.addEventListener('resize', positionMenu);
   root.append(frame); update(model);
   return { viewport, offlineSlot, update, dispose() {
     if (disposed) return; disposed = true;
     frame.removeEventListener('click', clicked); frame.removeEventListener('keydown', keyed);
     frame.removeEventListener('pointerover', hint); frame.removeEventListener('focusin', hint);
     frame.removeEventListener('pointerout', resetHint); frame.removeEventListener('focusout', resetHint);
-    document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); frame.remove();
+    document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside);
+    document.defaultView?.removeEventListener('resize', positionMenu); frame.remove();
   } };
 }

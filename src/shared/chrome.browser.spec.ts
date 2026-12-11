@@ -62,6 +62,17 @@ test('phone workspace tabs and Image menus each fit one reachable row', async ({
       await page.getByRole('tab', { name: 'Image', exact: true }).tap();
       await expect(page.getByRole('region', { name: 'Image workspace view', exact: true })).toBeVisible();
     }
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await menuBar.getByRole('menuitem', { name: 'Help', exact: true }).tap();
+    const helpMenu = menuBar.getByRole('menu', { name: 'Help', exact: true });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect.poll(() => helpMenu.evaluate(menu => {
+      const bounds = menu.getBoundingClientRect();
+      return bounds.width > 0 && bounds.left >= 0 && bounds.right <= document.documentElement.clientWidth;
+    })).toBe(true);
+    await helpMenu.getByRole('menuitem', { name: 'Getting started', exact: true }).tap();
+    await expect(page.getByRole('dialog', { name: 'Help', exact: true })).toBeVisible();
   } finally {
     await page.close();
   }
