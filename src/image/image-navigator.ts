@@ -7,9 +7,9 @@
  * GUARANTEES No pixel/document writes; thumbnail drag uses pointer capture and
  *            never bubbles into drawing. One scheduled thumbnail redraw per frame.
  *            Zoom stays visible without a document; empty controls are disabled.
- *            Map starts collapsed on phones; the user's subsequent choice is kept.
+ *            Panel starts collapsed on phones and stays in the chosen state while editing.
  * TUNING     Preview 168x88 screen pixels; zoom 1–6400%, +/- factor 1.25.
- * DECISIONS  D1: Native inputs and a collapsible map keep keyboard/touch access.
+ * DECISIONS  D1: Native inputs and a collapsible panel keep keyboard/touch access.
  *            Alternative: gesture-only navigation; rejected for discoverability.
  *            Revisit if the host provides a shared navigator for other workspaces.
  *            D2: Keep an explanatory disabled panel before Open; hiding it made
@@ -23,7 +23,9 @@ export function imageNavigator(ports: Ports) {
   if (!ports.root || [ports.onZoom,ports.onCenter,ports.onFit].some(v => typeof v !== 'function')) throw new TypeError('Navigator requires DOM and view callbacks.');
   const doc = ports.root.ownerDocument, win = doc.defaultView!, cleanups: (()=>void)[] = [];
   const root = doc.createElement('section'); root.className = 'image-navigator'; root.setAttribute('aria-label','Canvas zoom and navigation');
-  const details = doc.createElement('details'), summary = doc.createElement('summary'); details.open = !win.matchMedia?.('(max-width: 500px)').matches; summary.textContent = 'Zoom'; summary.title = 'Show or collapse the canvas map'; details.append(summary);
+  const details = doc.createElement('details'), summary = doc.createElement('summary');
+  details.open = !win.matchMedia?.('(max-width: 500px), (pointer: coarse) and (max-width: 1024px) and (max-height: 500px)').matches;
+  summary.textContent = 'Zoom'; summary.title = 'Show or collapse zoom and canvas navigation'; details.append(summary);
   const map = doc.createElement('button'); map.type = 'button'; map.className = 'navigator-map'; map.setAttribute('aria-label','Pan canvas preview'); map.title = 'Drag to position the view · Arrow keys pan';
   const thumbnail = doc.createElement('canvas'), frame = doc.createElement('span'); thumbnail.width = 168; thumbnail.height = 88; frame.className = 'navigator-frame'; frame.setAttribute('aria-hidden','true'); const empty = doc.createElement('span'); empty.className = 'navigator-empty'; empty.textContent = 'Open or create an image';
   const hint = doc.createElement('p'); hint.className = 'navigator-hint'; hint.textContent = 'Drag map to move view';
@@ -35,7 +37,7 @@ export function imageNavigator(ports: Ports) {
   const plus = button('Zoom in','+',()=>state&&ports.onZoom(Math.min(64,state.view.zoom*1.25)));
   const percent = doc.createElement('input'); percent.type='number'; percent.className='xp-field'; percent.min='1'; percent.max='6400'; percent.step='1'; percent.setAttribute('aria-label','Zoom percent');
   const lower = doc.createElement('div'); lower.className='navigator-values'; lower.append(percent,doc.createTextNode('%'));
-  const fit = button('Fit image','Fit',()=>state&&ports.onFit()); lower.append(fit); root.append(details,row,lower); ports.root.append(root);
+  const fit = button('Fit image','Fit',()=>state&&ports.onFit()); lower.append(fit); details.append(row,lower); root.append(details); ports.root.append(root);
   let state:State|null=null, previousRevision:unknown, previousImage:HTMLCanvasElement|undefined, raf=0, disposed=false, pointer:number|null=null;
   let imageBox={x:0,y:0,width:168,height:88};
   const listen = (node:HTMLElement,type:string,handler:(event:any)=>void,options?:AddEventListenerOptions) => {node.addEventListener(type,handler,options);cleanups.push(()=>node.removeEventListener(type,handler,options));};

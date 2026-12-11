@@ -60,9 +60,13 @@
 .image-stage:not(:hover) .image-brush-ring { display:none; }
 
 /* A compact view aid, kept separate from the image pixels. */
-.image-navigator { position:absolute;right:12px;bottom:12px;width:184px;padding:7px;background:var(--xp-face,#ece9d8);border:1px solid #97978b;border-radius:3px;box-shadow:0 1px 3px #0003;font-size:11px;z-index:3;cursor:var(--cursor-arrow); }
+.image-navigator { --navigator-inset:12px;position:absolute;right:var(--navigator-inset);bottom:var(--navigator-inset);width:184px;padding:7px;background:var(--xp-face,#ece9d8);border:1px solid #97978b;border-radius:3px;box-shadow:0 1px 3px #0003;font-size:11px;z-index:3;cursor:var(--cursor-arrow); }
 .image-navigator[hidden] { display:none; }
 .image-navigator summary { padding:2px 0 5px;color:#324b69;font-weight:700;cursor:var(--cursor-hand);user-select:none; }
+.image-navigator:has(> details:not([open])) { width:max-content;padding:0; }
+.image-navigator details:not([open]) > summary { padding:0 10px;line-height:30px; }
+.image-navigator:has(> details[open]) { max-height:calc(100% - 2 * var(--navigator-inset));overflow-y:auto; }
+.image-navigator details[open] > summary { position:sticky;top:0;z-index:1;background:var(--xp-face,#ece9d8); }
 .navigator-map { display:block;position:relative;width:168px;height:88px;border:0;padding:0;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px;overflow:hidden;touch-action:none;cursor:var(--cursor-arrow); }
 .navigator-empty { position:absolute;inset:8px;align-content:center;text-align:center;color:#515b63; }
 .navigator-hint { margin:5px 0 0;color:#515b63; }
@@ -76,8 +80,11 @@
 .navigator-values input[type=number].xp-field { width:70px;min-height:28px;text-align:right; }
 .navigator-values button { margin-left:auto;min-height:28px;min-width:46px; }
 .image-tool-hint { max-width:calc(100% - 220px);font-size:11px; }
-@media(pointer:coarse) { .navigator-controls button { min-width:38px;min-height:38px; } .navigator-values input,.navigator-values button { min-height:36px; } }
-@media(max-width:500px) { .image-navigator { right:6px;bottom:6px; } .image-tool-hint { display:none; } .image-navigator summary { min-height:24px; } }
+@media(pointer:coarse) { .navigator-controls button { min-width:38px;min-height:38px; } .navigator-values input,.navigator-values button { min-height:36px; } .image-navigator details:not([open]) > summary { line-height:44px; } }
+@media(max-width:500px), (pointer:coarse) and (max-width:1024px) and (max-height:500px) {
+  .image-navigator { --navigator-inset:6px; }
+  .image-tool-hint { display:none; }
+}
 
 /* Screen-size transform controls stay outside the raster and its zoom transform. */
 .image-transform-box { position:absolute;pointer-events:none;border:1px solid #1c5798;box-shadow:0 0 0 1px #fff9;z-index:2;transform-origin:center; }

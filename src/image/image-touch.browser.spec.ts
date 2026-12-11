@@ -53,8 +53,16 @@ test('TOUCH-03 interrupted shape preview still cancels',async({page})=>{
 });
 test('MOBILE-01 phone controls fit, panels scroll by touch and canvas loops remain visible',async({browser})=>{
  const context=await browser.newContext({viewport:{width:390,height:700},hasTouch:true,isMobile:true}),page=await context.newPage();await start(page);
+ const panel = page.locator('.image-navigator'), summary = panel.locator('summary');
+ const fit = page.getByRole('button',{name:'Fit image',exact:true});
+ await expect(panel.locator('details')).not.toHaveAttribute('open','');
+ await expect(fit).toBeHidden();
+ const compact = (await panel.boundingBox())!;
+ expect(compact.width).toBeLessThan(90);expect(compact.height).toBeLessThan(55);
+ expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+ await summary.tap();
  for(const viewport of [{width:390,height:700},{width:320,height:568},{width:844,height:390}]){
-  await page.setViewportSize(viewport);await page.getByRole('button',{name:'Fit image',exact:true}).click();
+  await page.setViewportSize(viewport);await fit.click();
   await page.locator('.gc-menu-trigger').filter({hasText:'Filters'}).click();const menu=(await page.locator('.gc-menu-popup:visible').boundingBox())!;
   expect(menu.x).toBeGreaterThanOrEqual(0);expect(menu.x+menu.width).toBeLessThanOrEqual(viewport.width);await page.keyboard.press('Escape');
   expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth&&document.body.scrollHeight<=innerHeight)).toBe(true);
@@ -65,11 +73,11 @@ test('MOBILE-01 phone controls fit, panels scroll by touch and canvas loops rema
  }
  await page.setViewportSize({width:390,height:700});
  for(const tool of ['pencil','brush','eraser'])expect(await page.locator(`.gc-palette [data-command="image.${tool}"]`).evaluate(e=>{const b=e.getBoundingClientRect();return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));})).toBe(true);
- await page.getByRole('button',{name:'Fit image',exact:true}).tap();
- await expect(page.locator('.image-navigator details')).not.toHaveAttribute('open','');
+ await fit.tap();await summary.tap();await expect(fit).toBeHidden();
  const session=await context.newCDPSession(page),blank=await pixels(page);await loop(session,await origin(page));expect(await pixels(page)).not.toBe(blank);
+ await summary.tap();await expect(page.getByRole('button',{name:'Pan canvas preview'})).toBeVisible();
  await page.getByRole('button',{name:'Zoom in',exact:true}).tap();await page.getByRole('button',{name:'Zoom out',exact:true}).tap();
- await page.locator('.image-navigator summary').tap();await expect(page.getByRole('button',{name:'Pan canvas preview'})).toBeVisible();await page.locator('.image-navigator summary').tap();
+ await summary.tap();
  const panels=page.locator('.gc-panels'),box=(await panels.boundingBox())!,x=box.x+box.width-35,y=box.y+30;
  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
  for(let i=1;i<=8;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-i*25,y}]});

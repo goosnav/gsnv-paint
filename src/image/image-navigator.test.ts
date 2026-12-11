@@ -61,9 +61,16 @@ test('navigator shares the Layers trackbar, fields and button styles', () => {
  s.close();
 });
 
-test('MOBILE-01 phone map starts collapsed but zoom controls stay available', () => {
+test('MOBILE-01 phone panel starts collapsed and keeps the chosen disclosure state', () => {
  const s=setup(true);s.nav.update(s.state);
- assert.equal(s.root.querySelector('details')!.open,false);
- for(const control of s.root.querySelectorAll<HTMLButtonElement|HTMLInputElement>('.navigator-controls button,.navigator-controls input,.navigator-values input,.navigator-values button'))assert.equal(control.disabled,false);
- s.root.querySelector('details')!.open=true;s.nav.update(s.state);assert.equal(s.root.querySelector('details')!.open,true);s.close();
+ const panel = s.root.querySelector('details')!;
+ assert.equal(panel.open, false);
+ for (const control of s.root.querySelectorAll<HTMLButtonElement|HTMLInputElement>('button,input')) {
+  assert.equal(panel.contains(control), true);
+  assert.equal(control.disabled, false);
+ }
+ panel.open = true;
+ s.nav.update(s.state);
+ assert.equal(panel.open, true);
+ s.close();
 });

@@ -42,7 +42,11 @@ test('Paint has an arrow cursor and compact wheel-independent navigator with vie
  const transformed=await page.locator('.image-canvas').boundingBox(),viewport=(await page.locator('.image-stage').boundingBox())!;expect(transformed!.x).toBeLessThan(viewport.x-400);
  await page.locator('.image-stage').focus();await page.mouse.move(viewport.x+viewport.width/2,viewport.y+viewport.height/2);await page.mouse.wheel(0,-100);await expect.poll(async()=>Number(await page.getByRole('spinbutton',{name:'Zoom percent',exact:true}).inputValue())).toBeGreaterThan(200);
  await page.getByRole('slider',{name:'Canvas zoom'}).fill('500');await expect(page.getByRole('slider',{name:'Canvas zoom'})).toHaveAttribute('aria-valuetext','80 percent');
- await page.getByRole('button',{name:'Fit image',exact:true}).click();await page.locator('.image-navigator summary').click();await expect(preview).toBeHidden();await expect(page.getByRole('button',{name:'Zoom in',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Fit image',exact:true}).click();
+ const summary = page.locator('.image-navigator summary');
+ await summary.focus();await summary.press('Enter');
+ await expect(preview).toBeHidden();await expect(page.getByRole('button',{name:'Zoom in',exact:true})).toBeHidden();
+ await summary.press('Space');await expect(preview).toBeVisible();
  expect(await pixels(page)).toEqual(data);expect(await history(page)).toEqual(before);
  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth&&document.body.scrollHeight<=innerHeight)).toBe(true);
 });
@@ -109,9 +113,11 @@ test('Visible Zoom panel opens raw images and works on a tablet-sized touch view
  await zoomOut.tap();await expect(page.getByRole('spinbutton',{name:'Zoom percent',exact:true})).toHaveValue('200');
  // Use the native slider with touch, without wheel or keyboard shortcuts.
  const slider=page.getByRole('slider',{name:'Canvas zoom'}),sb=(await slider.boundingBox())!;await page.touchscreen.tap(sb.x+sb.width*.7,sb.y+sb.height/2);await expect.poll(async()=>Number(await page.getByRole('spinbutton',{name:'Zoom percent',exact:true}).inputValue())).not.toBe(200);
- await page.getByRole('button',{name:'Fit image',exact:true}).tap();await panel.locator('summary').tap();await expect(map).toBeHidden();await expect(zoomIn).toBeVisible();await zoomIn.tap();await panel.locator('summary').tap();await reachable();
+ await page.getByRole('button',{name:'Fit image',exact:true}).tap();await panel.locator('summary').tap();
+ await expect(map).toBeHidden();await expect(zoomIn).toBeHidden();
  expect(await pixels(page)).toEqual(data);expect(await history(page)).toEqual(before);
- await page.getByRole('tab',{name:'Photo',exact:true}).click();await expect(panel).toBeHidden();await page.getByRole('tab',{name:'Image',exact:true}).click();await expect(panel).toBeVisible();await reachable();
+ await page.getByRole('tab',{name:'Photo',exact:true}).click();await expect(panel).toBeHidden();await page.getByRole('tab',{name:'Image',exact:true}).click();await expect(panel).toBeVisible();await expect(map).toBeHidden();
+ await panel.locator('summary').tap();await reachable();
  expect(await pixels(page)).toEqual(data);expect(await history(page)).toEqual(before);
  await page.screenshot({path:'dev/evidence/IMAGE-zoom-touch.png'});await context.close();
 });
