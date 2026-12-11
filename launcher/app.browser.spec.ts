@@ -141,7 +141,9 @@ test('native launcher replaces the cached MVP with the full local editor while r
 
     const current = await page.goto(entry);
     expect(current?.fromServiceWorker()).toBe(false);
-    await expect(page.getByRole('tablist', { name: 'Workspace' }).getByRole('tab')).toHaveCount(9);
+    const workspaces = page.getByRole('tablist', { name: 'Workspace' });
+    await expect(workspaces.getByRole('tab')).toHaveCount(10);
+    await expect(workspaces.getByRole('tab', { name: 'Font Maker', exact: true })).toBeVisible();
     for (const name of ['Image', 'CAD', 'Photo', 'Video', 'Document', 'Slides', 'Audio', 'Spreadsheet', 'Code']) {
       await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
     }

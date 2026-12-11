@@ -3,7 +3,8 @@ import { createServer } from 'node:http';
 import { readFile, realpath } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 export const offlineTestHeaders = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Cross-Origin-Resource-Policy': 'same-origin' };
-export const fixtureMime = (path: string) => ({ '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.zip': 'application/zip', '.woff2': 'font/woff2', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.jpg': 'image/jpeg' }[extname(path)] ?? 'application/octet-stream');
+import { staticMime } from './offline-build.ts';
+export const fixtureMime = (path: string) => staticMime(extname(path));
 export async function offlineTestServer(directory: string, port = 4197) {
   let root = resolve(directory), fault: { path: string; kind: 'status' | 'bytes' | 'headers' } | undefined;
   const requests: { method: string; path: string }[] = [];

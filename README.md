@@ -1,6 +1,6 @@
 # gsnv-paint
 
-One local creative suite with Image, CAD, Photo, Video, Document, Slides, Audio, Spreadsheet and Code workspaces. The web site and local launcher serve the same static browser build. Work stays on the device.
+One local creative suite with Image, CAD, Photo, Video, Document, Slides, Audio, Spreadsheet, Code and Font Maker workspaces. The web site and local launcher serve the same static browser build. Work stays on the device.
 
 Development follows the [specification](dev/00-INDEX.md) and [module map](dev/MODULE_MAP.md). The interface uses Windows XP-inspired Luna colours, pixel-crisp Tahoma text and original cursors within a web application ([design](dev/DESIGN-XP.md)). The current workflows are:
 
@@ -13,6 +13,7 @@ Development follows the [specification](dev/00-INDEX.md) and [module map](dev/MO
 - **Audio:** waveform selection and playback, cut/copy/paste/delete/trim, fades, normalize, volume and sample-verified WAV export. **Effects & batch…** adds contextual effect help, ordered reverb/flanger/phaser and other effects, song-selectable before/after preview, WAV16/24 and MP3 presets from 8 to 320 kbps, and dated-folder/ZIP processing ([guided audio](dev/AUDIO-GUIDANCE.md)).
 - **Spreadsheet:** multiple sheets, formulas, copy/paste/fill, formats, row/column edits, sort/filter and CSV/XLSX interchange ([supported formulas and limits](dev/SPREADSHEET-WORKFLOW.md)).
 - **Code:** file tree, syntax-aware editor tabs and search, JavaScript/Python Run and Stop with bounded console output, and HTML/CSS preview ([details](dev/CODE-WORKFLOW.md)). JavaScript runs the entry file in a worker; Python supports local modules and its bundled standard library. HTML/CSS preview does not run scripts.
+- **Font Maker:** draw glyphs, use a reference typeface, import paper drawings, and export TTF or OTF. Its character book stays open as you switch workspaces. Open or save editable `.goosnavfont` projects in Font Maker. To use a finished font in Image, select **Text → Import font…** and choose the exported TTF or OTF.
 
 Image opens first. **Save…** in the toolbar opens a choice of editable project or exported file; **File → Save…** offers the same choices in a submenu. **Export…** opens the export formats directly. **Ctrl+S** still saves the editable project. Exported images, PDFs and other files do not replace the native project.
 
@@ -62,7 +63,7 @@ verified behavior, browser evidence and remaining limitations. The
 [consumer gap audit](dev/CONSUMER-GAPS-2026-11.md) keeps unfinished CAD and
 other original requirements visible.
 
-All use shared save/open, undo/redo, stored projects and local recovery. Failed browser backups keep unsaved work open with a Save instruction. Send Image composites to the Video bin, current Video frames to Image, or transparent CAD views to Image through each workspace's menus. These are working subsets; the full original CAD/Image/Video scope and packaged release remain unfinished. [Readiness ledger](dev/CONSUMER-READINESS.md).
+Image, CAD, Photo, Video, Document, Slides, Audio, Spreadsheet and Code use shared save/open, undo/redo, stored projects and local recovery. Failed browser backups keep unsaved work open with a Save instruction. Send Image composites to the Video bin, current Video frames to Image, or transparent CAD views to Image through each workspace's menus. These are working subsets; the full original CAD/Image/Video scope and packaged release remain unfinished. [Readiness ledger](dev/CONSUMER-READINESS.md).
 
 The [Open/navigation/transform checkpoint](dev/PAINT-OPEN-NAVIGATION-EVIDENCE.md) records this update, its regression checks and platform limits.
 

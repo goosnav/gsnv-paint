@@ -1,5 +1,72 @@
 import { test, expect } from '@playwright/test';
 
+test('phone workspace tabs and Image menus each fit one reachable row', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL: baseURL ?? 'http://127.0.0.1:4173', hasTouch: true, isMobile: true });
+  try {
+    await page.goto('/');
+    const tabs = page.getByRole('tablist', { name: 'Workspace' }).getByRole('tab');
+    const menuBar = page.getByRole('menubar');
+    const menus = menuBar.locator('.gc-menu-trigger');
+    await expect(tabs).toHaveCount(10);
+    await expect(menus).toHaveCount(10);
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 },
+      { width: 393, height: 852 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      for (const controls of [tabs, menus]) {
+        const boxes = await controls.evaluateAll(elements => elements.map(element => {
+          const { top, left, right, width, height } = element.getBoundingClientRect();
+          return { top, left, right, width, reachable: element.contains(document.elementFromPoint(left + width / 2, top + height / 2)) };
+        }));
+        const first = boxes[0]!;
+        const firstGap = boxes[1]!.left - first.right;
+        if (controls === tabs) expect(firstGap).toBeGreaterThan(0);
+        for (const [i, box] of boxes.entries()) {
+          expect(box.top).toBeCloseTo(first.top, 0);
+          expect(box.left).toBeGreaterThanOrEqual(0);
+          expect(box.right).toBeLessThanOrEqual(viewport.width);
+          expect(box.reachable).toBe(true);
+          if (i > 0) expect(box.left - boxes[i - 1]!.right).toBeGreaterThanOrEqual(0);
+          if (controls === tabs) {
+            expect(Math.abs(box.width - first.width)).toBeLessThanOrEqual(1);
+            if (i > 0) expect(Math.abs(box.left - boxes[i - 1]!.right - firstGap)).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+
+      for (const name of ['File', 'Help']) {
+        const trigger = menuBar.getByRole('menuitem', { name, exact: true });
+        await trigger.tap();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        const menu = menuBar.getByRole('menu', { name, exact: true });
+        const bounds = (await menu.boundingBox())!;
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+        if (name === 'Help') {
+          await menu.getByRole('menuitem', { name: 'Getting started', exact: true }).tap();
+          const help = page.getByRole('dialog', { name: 'Help', exact: true });
+          await expect(help).toBeVisible();
+          await help.getByRole('button', { name: 'Close', exact: true }).tap();
+        } else {
+          await menu.getByRole('menuitem', { name: 'New (Ctrl+N)', exact: true }).tap();
+          const newImage = page.getByRole('dialog', { name: 'New image', exact: true });
+          await expect(newImage).toBeVisible();
+          await newImage.getByRole('button', { name: 'Cancel', exact: true }).tap();
+        }
+      }
+
+      await page.getByRole('tab', { name: 'Font Maker', exact: true }).tap();
+      await expect(page.locator('iframe[title="Goosnav Font Maker"]')).toBeVisible();
+      await page.getByRole('tab', { name: 'Image', exact: true }).tap();
+      await expect(page.getByRole('region', { name: 'Image workspace view', exact: true })).toBeVisible();
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test('S10 XP-inspired web shell fits 1280×720 and preserves focus, menus and workspace content', async ({ page }, testInfo) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/dev/fixtures/chrome.html');

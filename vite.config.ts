@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { fontMakerAssets } from './dev/font-maker-assets.ts';
 import { offlineBuild } from './dev/offline-build.ts';
 
 // D04: development and local production responses carry the same isolation policy.
@@ -20,6 +21,7 @@ export default defineConfig({
         next();
       });
     } },
+    fontMakerAssets(),
     offlineBuild(),
   ],
   // Native worker modules keep their own asset URLs. Lazy optimizer rewrites can

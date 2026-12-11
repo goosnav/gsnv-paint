@@ -5,6 +5,7 @@ const panel = (id: string, title: string, text: string) => {
   return { id, title, content };
 };
 const panels = {
+  font: [],
   cad: [panel('document', 'Document', 'No document open.'), panel('history', 'History', 'Document edits will appear here.')],
   image: [panel('layers', 'Layers', 'No image document open.'), panel('history', 'History', 'Document edits will appear here.')],
   photo: [panel('develop', 'Develop', 'No photo open.'), panel('history', 'History', 'Document edits will appear here.')],
@@ -33,7 +34,7 @@ let model: ChromeModel = {
 };
 const chrome = createChrome({ root: document.querySelector<HTMLElement>('#app')!, model,
   onCommand: id => { model = { ...model, status: `Command received: ${id}.` }; chrome.update(model); },
-  onWorkspace: workspace => { model = { ...model, workspace, panels: panels[workspace], status: `${workspace === 'cad' ? 'CAD' : workspace === 'image' ? 'Image' : workspace === 'photo' ? 'Photo' : workspace === 'video' ? 'Video' : workspace === 'document' ? 'Document' : workspace === 'slides' ? 'Slides' : 'Audio'} workspace selected.` }; chrome.update(model); },
+  onWorkspace: workspace => { model = { ...model, workspace, panels: panels[workspace], status: `${workspace === 'cad' ? 'CAD' : workspace === 'font' ? 'Font Maker' : workspace[0]!.toUpperCase() + workspace.slice(1)} workspace selected.` }; chrome.update(model); },
 });
 const notice = document.createElement('div'); notice.className = 'fixture-viewport-notice';
 const heading = document.createElement('strong'); heading.textContent = 'Shared window shell';

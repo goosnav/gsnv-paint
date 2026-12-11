@@ -271,7 +271,7 @@ test('LOCAL real launcher serves the frozen production build without duplicate o
       expect(await page.evaluate(async () => ({ controller: !!navigator.serviceWorker.controller,
         registrations: (await navigator.serviceWorker.getRegistrations()).length, caches: await caches.keys() }))).toEqual({ controller: false, registrations: 0, caches: [] });
     };
-    await localReady(page); await expect(page.getByRole('tab')).toHaveCount(9);
+    await localReady(page); await expect(page.getByRole('tab')).toHaveCount(10);
     await expect(page.getByRole('tab', { name: 'Image', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: 'Document', exact: true }).click(); await page.getByRole('button', { name: 'New blank document' }).click();
     const text = 'Local document survives a complete launcher and browser restart.';

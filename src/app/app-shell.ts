@@ -29,6 +29,7 @@
  *            means browser handoff. Native process crashes and other OSes need evidence.
  * TESTBENCH  src/app/app-shell.test.ts -- run with: node --import tsx --test src/app/app-shell.test.ts
  */
+import { createFontMaker } from './font-maker.ts';
 import { session, type Session, type SessionEvent } from '../shared/session.ts';
 import { createChrome, type ChromeModel } from '../shared/chrome.ts';
 import { bindInput, type CommandContext, type Gesture } from '../shared/input-adapter.ts';
@@ -120,6 +121,8 @@ export function mountApp({ root, adapters, files, recovery, probe, recent }: Req
   let state: Session<unknown> = { workspace: initialWorkspace, documents: {}, histories: {}, saved: {}, dirty: {}, message: adapters[initialWorkspace] ? 'Ready. Create or open a project.' : 'Image editing is not available in this development build.' };
   let disposed = false; let disposing = false; let initialized = false; let opening = false; let sequence = 0;
   let modal: { close(): void } | null = null; let modalActive = false;
+  let fontMaker: HTMLIFrameElement | undefined;
+  let fontActive = false;
   let capabilities: Capability[] = []; let viewInput = () => {};
   let recentEntries: RecentEntry[] = []; const rememberTimers: Partial<Record<Workspace, ReturnType<typeof setTimeout>>> = {};
   const remembered: Partial<Record<Workspace, string>> = {};
@@ -249,6 +252,7 @@ export function mountApp({ root, adapters, files, recovery, probe, recent }: Req
     catch (cause) { modalActive = false; modal = null; throw cause; }
   }
   function model(): ChromeModel {
+    if (fontActive) return { workspace: 'font', title: 'Font Maker', dirty: false, menus: [], tools: [], panels: [], status: '', capabilities };
     const workspace = state.workspace; const editor = activeView()?.model(); const current = state.documents[workspace]; const history = state.histories[workspace];
     const item = (id: string, label: string, shortcut: string, enabled: boolean, icon?: string) => ({ id, label, shortcut, enabled, ...(icon ? { icon, toolbar: true } : {}) });
     const choices=saveChoices({workspace,projectEnabled:!!current&&!saving[workspace],commands:editor?.menus.flatMap(menu=>menu.items)??[]});
@@ -308,6 +312,10 @@ export function mountApp({ root, adapters, files, recovery, probe, recent }: Req
   }
   function render() {
     if (disposed || disposing || modalActive) return;
+    if (fontActive) {
+      chrome.update(model());
+      return;
+    }
     const ownedFocus = root.contains(document.activeElement);
     const workspace = state.workspace;
     if (!editors[workspace] && adapters[workspace]) {
@@ -546,7 +554,7 @@ export function mountApp({ root, adapters, files, recovery, probe, recent }: Req
     });
   }
   async function operate(id: string) {
-    if (disposed || modalActive) return;
+    if (disposed || modalActive || fontActive) return;
     if (id === 'tool.cancel') { activeView()?.command(id); return; }
     if (id === 'tool.confirm') { activeView()?.command(id); return; }
     if ((id === 'edit.undo' || id === 'edit.redo') && !flushView(state.workspace)) return;
@@ -614,10 +622,24 @@ export function mountApp({ root, adapters, files, recovery, probe, recent }: Req
   function bindView() {
     viewInput(); viewInput = bindInput({ root: chrome.viewport, context: () => ({ workspace: state.workspace, target: 'view', ...(activeView()?.context() ?? { viewRole: 'none', activeTool: 'none', status: state.message }) }), onCommand: id => { void dispatch(id); }, onGesture: gesture });
   }
-  function changeWorkspace(workspace: Workspace) {
+  function changeWorkspace(workspace: ChromeModel['workspace']) {
     if (disposed || modalActive) return;
     if (!applyingTransfer) bridge.cancel();
-    viewInput(); viewInput = () => {}; mark({ type: 'switch', workspace });
+    viewInput(); viewInput = () => {};
+    if (workspace === 'font') {
+      if (!fontActive && !flushView(state.workspace)) { bindView(); return; }
+      fontActive = true;
+      if (!fontMaker) {
+        fontMaker = createFontMaker(document);
+        chrome.viewport.append(fontMaker);
+      }
+      fontMaker.hidden = false;
+      render();
+      return;
+    }
+    fontActive = false;
+    if (fontMaker) fontMaker.hidden = true;
+    mark({ type: 'switch', workspace });
     if (!adapters[workspace]) mark({ type: 'status', message: `${NAMES[workspace]} editing is not available in this development build.` });
     render(); bindView();
   }

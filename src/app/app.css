@@ -13,3 +13,10 @@ html,body { margin:0; width:100%; height:100%; overflow:hidden; background:var(-
 .app-startup-error { margin:24px; padding:12px; border:1px solid #000; background:#ffffe1; }
 
 .gc-offline-slot:empty { display: none; }
+
+/* The companion editor supplies its own menus, tools and panels. */
+.gc-window[data-active-workspace=font] :is(.gc-command-row,.gc-palette,.gc-panels,.app-editor,.app-empty) { display:none; }
+.gc-window[data-active-workspace=font] .gc-main { display:block; grid-row:2 / 4; }
+.gc-window[data-active-workspace=font] .gc-viewport { height:100%; padding:0; border:0; overflow:hidden; }
+.app-font-maker { display:block; width:100%; height:100%; border:0; }
+.app-font-maker[hidden] { display:none; }

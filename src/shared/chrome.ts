@@ -32,7 +32,7 @@
 
 import { iconCatalog, renderIcon } from './icons.ts';
 
-type Workspace = 'cad' | 'image' | 'photo' | 'video' | 'document' | 'slides' | 'audio' | 'spreadsheet' | 'code';
+type Workspace = 'cad' | 'image' | 'photo' | 'video' | 'document' | 'slides' | 'audio' | 'spreadsheet' | 'code' | 'font';
 type MenuLeaf = { id: string; label: string; shortcut: string; enabled: boolean; icon?: string; toolbar?: boolean };
 type MenuItem = MenuLeaf & { children?: readonly MenuLeaf[] };
 type Menu = { id: string; label: string; items: readonly MenuItem[] };
@@ -50,7 +50,7 @@ function validate(model: ChromeModel): void {
   const text = (value: unknown) => typeof value === 'string';
   const id = (value: unknown) => typeof value === 'string' && value.length > 0;
   const glyph = (value: unknown) => typeof value === 'string' && iconCatalog.includes(value);
-  if (!model || !['cad', 'image', 'photo', 'video', 'document', 'slides', 'audio', 'spreadsheet', 'code'].includes(model.workspace) || !text(model.title) ||
+  if (!model || !['cad', 'image', 'photo', 'video', 'document', 'slides', 'audio', 'spreadsheet', 'code', 'font'].includes(model.workspace) || !text(model.title) ||
       !text(model.status) || typeof model.dirty !== 'boolean' ||
       ![model.menus, model.tools, model.panels, model.capabilities].every(Array.isArray)) throw new TypeError('Invalid window view model.');
   for (const menu of model.menus) {
@@ -97,11 +97,12 @@ export function createChrome({ root, model, onCommand, onWorkspace }: ChromeRequ
   const panels = get<HTMLElement>('.gc-panels');
   const status = get<HTMLElement>('.gc-status');
   get<HTMLElement>('.gc-app-icon').append(renderIcon({ document, name: 'app', label: 'gsnv-paint', size: 20 }));
-  const workspaceNames = { cad: 'CAD', image: 'Image', photo: 'Photo', video: 'Video', document: 'Document', slides: 'Slides', audio: 'Audio', spreadsheet: 'Spreadsheet', code: 'Code' } as const;
-  const workspaceButtons = (['image', 'cad', 'photo', 'video', 'document', 'slides', 'audio', 'spreadsheet', 'code'] as const).map(workspace => {
+  const workspaceNames = { cad: 'CAD', image: 'Image', photo: 'Photo', video: 'Video', document: 'Document', slides: 'Slides', audio: 'Audio', spreadsheet: 'Spreadsheet', code: 'Code', font: 'Font Maker' } as const;
+  const shortMenuNames = new Map([['Automation', 'Auto'], ['Adjustments', 'Adjust']]);
+  const workspaceButtons = (['image', 'cad', 'photo', 'video', 'document', 'slides', 'audio', 'spreadsheet', 'code', 'font'] as const).map(workspace => {
     const button = make('button', 'gc-workspace'); button.type = 'button'; button.dataset.workspace = workspace;
-    button.dataset.focusKey = `workspace:${workspace}`; button.setAttribute('role', 'tab'); button.setAttribute('aria-label', workspaceNames[workspace]);
-    button.append(renderIcon({ document, name: workspace, label: workspaceNames[workspace], size: 18 }), make('span', '', workspaceNames[workspace]));
+    button.dataset.focusKey = `workspace:${workspace}`; button.setAttribute('role', 'tab'); button.setAttribute('aria-label', workspaceNames[workspace]); button.title = workspaceNames[workspace];
+    button.append(renderIcon({ document, name: workspace === 'font' ? 'text' : workspace, label: workspaceNames[workspace], size: 18 }), make('span', '', workspaceNames[workspace]));
     get<HTMLElement>('.gc-workspaces').append(button); return button;
   });
   let current = model;
@@ -189,7 +190,12 @@ export function createChrome({ root, model, onCommand, onWorkspace }: ChromeRequ
       const index = oldMenus.findIndex(item => item.button.dataset.menu === menu.id);
       const old = index < 0 ? undefined : oldMenus.splice(index, 1)[0];
       const wrap = old?.wrap ?? make('div', 'gc-menu-wrap'); const button = old?.button ?? make('button', 'gc-menu-trigger'); button.type = 'button';
-      if (button.textContent !== menu.label) button.textContent = menu.label;
+      if (button.textContent !== menu.label) {
+        const short = shortMenuNames.get(menu.label);
+        if (short) button.replaceChildren(short, make('span', 'gc-menu-suffix', menu.label.slice(short.length)));
+        else button.textContent = menu.label;
+        button.setAttribute('aria-label', menu.label);
+      }
       button.dataset.menu = menu.id; button.dataset.focusKey = `menu:${menu.id}`; button.setAttribute('role', 'menuitem');
       button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
       const popup = old?.popup ?? make('div', 'gc-menu-popup'); popup.setAttribute('role', 'menu'); popup.setAttribute('aria-label', menu.label); popup.hidden = true;

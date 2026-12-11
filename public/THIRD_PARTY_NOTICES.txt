@@ -140,3 +140,7 @@ Full license texts: licenses/lamejs-LGPL-3.0.txt and licenses/lamejs-GPL-3.0.txt
 Original package notice: licenses/lamejs-NOTICE.txt
 The application does not restrict reverse engineering for debugging modifications
 of this library. Replace the dependency and rebuild with npm run build to relink.
+
+Goosnav Font Maker 0.1.8 bundles font, PDF and scan processing libraries.
+The browser edition includes its notices at /font-maker/THIRD_PARTY.txt,
+library licenses in /font-maker/licenses/, and font licenses in /font-maker/fonts/.

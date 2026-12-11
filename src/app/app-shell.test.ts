@@ -89,7 +89,7 @@ function setup(options: { storage?: ReturnType<typeof resource>; available?: Wor
   return { app, root, dom, window, files, storage, fixtures, close: () => { app.dispose(); dom.window.close(); } };
 }
 function status(root: HTMLElement) { return root.querySelector('[role="status"]')!.textContent!; }
-function clickWorkspace(root: HTMLElement, workspace: Workspace) { root.querySelector<HTMLButtonElement>(`[data-workspace="${workspace}"]`)!.click(); }
+function clickWorkspace(root: HTMLElement, workspace: Workspace | 'font') { root.querySelector<HTMLButtonElement>(`[data-workspace="${workspace}"]`)!.click(); }
 function confirm(root: HTMLElement, value: 'replace' | 'keep' | 'save' = 'replace') {
   const select = root.querySelector<HTMLSelectElement>('dialog select')!; assert.ok(select, 'replacement modal exists');
   select.value = value; select.dispatchEvent(new select.ownerDocument.defaultView!.Event('change', { bubbles: true }));
@@ -108,11 +108,32 @@ test('A-SHELL golden starts one empty Image window with unavailable editing comm
   const s = setup({ available: [] }); await s.app.ready;
   assert.deepEqual(s.app.snapshot(), { workspace: 'image', documents: {}, histories: {}, saved: {}, dirty: {}, message: 'Image editing is not available in this development build.' });
   assert.equal(s.root.querySelectorAll('.gc-window').length, 1);
-  assert.deepEqual([...s.root.querySelectorAll('[role="tab"]')].map(tab => tab.getAttribute('data-workspace')), ['image', 'cad', 'photo', 'video', 'document', 'slides', 'audio', 'spreadsheet', 'code']);
+  assert.deepEqual([...s.root.querySelectorAll('[role="tab"]')].map(tab => tab.getAttribute('data-workspace')), ['image', 'cad', 'photo', 'video', 'document', 'slides', 'audio', 'spreadsheet', 'code', 'font']);
   assert.equal(s.root.querySelector<HTMLButtonElement>('[data-command="file.new"]')!.disabled, true);
   await s.app.dispatch('file.new'); await s.app.dispatch('edit.undo');
   assert.deepEqual(s.app.snapshot().documents, {});
   assert.match(s.root.textContent!, /browser notice/); s.close();
+});
+
+test('Font Maker opens on demand and switching preserves the font editor and active project', async () => {
+  const s = setup(); await s.app.ready;
+  assert.equal(s.root.querySelector('iframe'), null);
+  await s.app.dispatch('file.new');
+  s.fixtures.cad.stage(24);
+  clickWorkspace(s.root, 'font');
+  const frame = s.root.querySelector<HTMLIFrameElement>('iframe[title="Goosnav Font Maker"]')!;
+  assert.ok(frame && !frame.hidden);
+  const project = s.app.snapshot().documents.cad;
+  assert.deepEqual(project?.value, { width: 24 });
+  await s.app.dispatch('edit.undo');
+  assert.equal(s.app.snapshot().documents.cad, project);
+  clickWorkspace(s.root, 'cad');
+  assert.ok(frame.hidden);
+  assert.equal(s.app.snapshot().documents.cad, project);
+  clickWorkspace(s.root, 'font');
+  assert.equal(s.root.querySelector('iframe'), frame);
+  assert.equal(frame.hidden, false);
+  s.close();
 });
 
 test('A-SHELL invalidate refreshes the active editor menus without committing or touching other workspaces', async () => {

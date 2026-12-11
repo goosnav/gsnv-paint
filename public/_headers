@@ -11,3 +11,6 @@
   Cache-Control: no-cache
 /offline-manifest.json
   Cache-Control: no-cache
+
+/font-maker/runtime/pyodide/*.whl
+  Content-Type: application/octet-stream

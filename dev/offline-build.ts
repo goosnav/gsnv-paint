@@ -33,6 +33,8 @@ const REQUIRED = [['replicad_single-', 'wasm'], ['replicad_single-', 'js'], ['pl
 const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm',
   '.zip': 'application/zip', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 
+export function staticMime(extension: string) { return MIME[extension.toLowerCase()] ?? 'application/octet-stream'; }
+
 async function files(directory: string): Promise<string[]> {
   const result: string[] = [];
   async function visit(path: string) {
@@ -57,7 +59,7 @@ async function inventory(directory: string) {
     const stat = await lstat(path);
     if (stat.size >= FILE_BYTES) throw new Error(`Static asset must be smaller than 25 MiB: ${name} (${stat.size} bytes)`);
     const bytes = await readFile(path);
-    result.push({ url: encodeURI('/' + name), bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), mime: MIME[extname(path).toLowerCase()] ?? 'application/octet-stream' });
+    result.push({ url: encodeURI('/' + name), bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), mime: staticMime(extname(path)) });
   }
   return result;
 }
