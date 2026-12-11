@@ -19,7 +19,10 @@
 .image-palette { padding:8px 10px 10px; }
 .image-palette h3 { margin:10px 0 4px; font-size:var(--text); font-weight:700; color:var(--xp-group-text); }
 .image-current { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
-.image-current input[type=color] { width:34px; height:24px; padding:0; border:1px solid; border-color:var(--xp-shadow) #fff #fff var(--xp-shadow); background:#fff; }
+.image-current input[type=color] {
+  -webkit-appearance:none; appearance:none; border-radius:0;
+  width:34px; height:24px; padding:0; border:1px solid; border-color:var(--xp-shadow) #fff #fff var(--xp-shadow); background:#fff;
+}
 .image-current input[type=color]::-webkit-color-swatch-wrapper { padding:2px; }
 .image-current input[type=color]::-webkit-color-swatch { border:1px solid #000; border-radius:0; }
 .image-swap { min-width:28px; padding:0; }

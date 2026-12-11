@@ -14,6 +14,11 @@ async function drag(page:Page,from:{x:number;y:number},to:{x:number;y:number}){a
 async function select(page:Page){await page.locator('.gc-palette [data-command="image.select"]').click();const b=(await page.locator('.image-canvas').boundingBox())!;await drag(page,{x:b.x+100,y:b.y+110},{x:b.x+200,y:b.y+170});await expect(page.locator('[data-transform-handle=se]')).toBeVisible();}
 test('Expanded colours share XP controls and the next stroke uses the exact chosen RGB',async({page})=>{
  await start(page);const before=await history(page),palette=page.locator('.image-palette'),more=palette.locator('.image-more-colours');
+ for (const name of ['Primary colour', 'Secondary colour']) {
+  const swatch = palette.getByLabel(name, { exact: true });
+  await expect(swatch).toHaveCSS('appearance', 'none');
+  await expect(swatch).toHaveCSS('border-radius', '0px');
+ }
  await expect(more).not.toHaveAttribute('open','');await more.locator('summary').click();
  const red=palette.getByRole('slider',{name:'Red',exact:true}),green=palette.getByRole('spinbutton',{name:'Green value',exact:true}),blue=palette.getByRole('spinbutton',{name:'Blue value',exact:true}),hex=palette.getByRole('textbox',{name:'Hex colour',exact:true});
  await red.fill('36');await green.fill('125');await green.press('Enter');await blue.fill('198');await blue.press('Tab');await expect(hex).toHaveValue('#247dc6');
